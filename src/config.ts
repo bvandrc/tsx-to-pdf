@@ -306,7 +306,7 @@ const checkAndResolve = ({
     ]),
     root,
     entryPath: resolve(root, config.entry),
-    assetsDir: config.assets ? resolve(root, config.assets) : undefined,
+    ...(config.assets && { assetsDir: resolve(root, config.assets) }),
     outDir: resolve(root, config.outDir),
     // `resume.tsx` gives `resume.pdf`, which is what you would have named it.
     name: config.name ?? basename(config.entry, extname(config.entry)),

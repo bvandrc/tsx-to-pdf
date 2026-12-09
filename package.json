@@ -110,7 +110,7 @@
     "memfs": "^4",
     "playwright": "^1",
     "preact": "^11",
-    "ts-extras": "^2",
+    "ts-extras": "^3",
     "tsdown": "^0.23",
     "typescript": "^7",
     "vitest": "^5"

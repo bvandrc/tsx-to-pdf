@@ -12,6 +12,7 @@
   "compilerOptions": {
     "types": ["node", "vitest/globals"],
     "rewriteRelativeImportExtensions": true,
+    "exactOptionalPropertyTypes": true,
     "noFallthroughCasesInSwitch": true,
     "noImplicitReturns": true,
     "noUnusedLocals": true,
