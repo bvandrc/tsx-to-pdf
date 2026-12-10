@@ -116,8 +116,7 @@ describe('buildStylesheet', () => {
     for (const declaration of [
       '--page-width: 210mm',
       '--page-height: 297mm',
-      // Chromium rejects `var()` in `size`, so the numbers appear twice on purpose.
-      '@page {\n  size: 210mm 297mm;',
+      '@page {\n  size: 210mm 297mm;', // Chromium rejects `var()` in `size`, so the numbers appear twice on purpose
     ]) {
       expect(css, declaration).toContain(declaration)
     }

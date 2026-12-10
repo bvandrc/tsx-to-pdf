@@ -39,9 +39,7 @@ npm i
 \`\`\`
 `)
   })
-})
 
-describe('buildMarkdown with NBSP', () => {
   it('keeps a run of NBSP as entities, but not in code', async () => {
     const markdown = await buildMarkdown(
       '<body><h2>A\u00A0\u00A0\u00A0B</h2><p><code>x\u00A0y</code></p></body>'
