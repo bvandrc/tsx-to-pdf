@@ -33,6 +33,49 @@ const PT_PER_PX = 72 / 96
 const OVERFLOW_BADGE = 'tsx-to-pdf-overflow'
 
 /**
+ * Badges the preview with how far the document runs past `maxPages`, as the
+ * height there is to trim.
+ *
+ * Runs in the preview rather than here: it is stringified into the page, so it
+ * takes what it needs as arguments. A reference to anything in this module
+ * survives `toString` as a name the browser cannot resolve.
+ */
+const reportOverflow = (
+  maxPages: number,
+  ptPerPx: number,
+  badgeId: string,
+  pageLabel: string
+) => {
+  const pages = document.querySelectorAll('.page')
+  if (pages.length === 0) return
+
+  // The sheet, resolved by the browser rather than parsed, since
+  // `--page-height` can be in any CSS unit.
+  const probe = document.body.appendChild(document.createElement('div'))
+  probe.style.cssText =
+    'position:absolute;visibility:hidden;height:var(--page-height)'
+  const sheet = probe.getBoundingClientRect().height
+  probe.remove()
+
+  // `.page` takes the sheet as its `min-height`, so a sheet is taller than that
+  // only when its content overflows — which is the whole measurement. Every
+  // height is a fractional `getBoundingClientRect`, never `offsetHeight` or the
+  // `min-height` `getComputedStyle` reports: those round to whole pixels and to
+  // two decimals, and a sixty-fourth of a pixel past the sheet already prints a
+  // second page.
+  const content = [...pages].reduce(
+    (total, page) => total + page.getBoundingClientRect().height,
+    0
+  )
+  const over = content - sheet * maxPages
+  if (!(over > 0)) return
+
+  const badge = document.body.appendChild(document.createElement('div'))
+  badge.id = badgeId
+  badge.textContent = `${(over * ptPerPx).toFixed(1)}pt / ${over.toFixed(1)}px past ${pageLabel}`
+}
+
+/**
  * Preview styling and script that call out a document running past `maxPages`,
  * as the height there is to trim, so an overflow shows while you are editing
  * rather than once the build has refused to generate it.
@@ -55,44 +98,36 @@ const overflowBadge = (maxPages: number) => (
       }
     `}</style>
     {/*
-     * Measured in the page because only a browser knows the laid-out height.
-     * `.page` takes the sheet as its \`min-height\`, so a sheet is taller than
-     * that only when its content overflows — which is the whole measurement.
+     * `reportOverflow` is emitted as its own source, so it is the one part of
+     * the preview that the compiler and the formatter still see. Its arguments
+     * are serialised rather than written in, since a value this file holds is
+     * only a name once the function is a string.
      *
-     * Every height here is a fractional \`getBoundingClientRect\`, never
-     * \`offsetHeight\` or the \`min-height\` \`getComputedStyle\` reports: those
-     * round to whole pixels and to two decimals, and a sixty-fourth of a pixel
-     * past the sheet already prints a second page.
-     *
-     * Written without `<` or `&`: this is JSX text, so the renderer escapes
-     * those into entities the browser then refuses to parse as script.
+     * Raw rather than JSX text, which escapes `<`, `&` and `"` into entities a
+     * script cannot be parsed from — and the compiler emits the function's
+     * strings with double quotes whatever this file writes them in. Nothing
+     * here comes from the document: the source is ours, and the arguments are
+     * the config's own `maxPages` through `JSON.stringify`.
      */}
-    <script>{`
-      const report = () => {
-        const pages = document.querySelectorAll('.page')
-        if (pages.length === 0) return
-
-        // The sheet, resolved by the browser rather than parsed, since
-        // \`--page-height\` can be in any CSS unit.
-        const probe = document.body.appendChild(document.createElement('div'))
-        probe.style.cssText = 'position:absolute;visibility:hidden;height:var(--page-height)'
-        const sheet = probe.getBoundingClientRect().height
-        probe.remove()
-
-        const over = [...pages].reduce((total, page) => total + page.getBoundingClientRect().height, 0) - sheet * ${maxPages}
-        if (!(over > 0)) return
-
-        const badge = document.body.appendChild(document.createElement('div'))
-        badge.id = '${OVERFLOW_BADGE}'
-        badge.textContent =
-          \`\${(over * ${PT_PER_PX}).toFixed(1)}pt / \${over.toFixed(1)}px past ${maxPages === 1 ? '1 page' : `${maxPages} pages`}\`
-      }
-
+    <script
+      dangerouslySetInnerHTML={{
+        __html: `
       // On \`load\` so there is a document to measure: queried from the head,
       // \`fonts.ready\` resolves before the body is even parsed. Layout is only
       // final once the fonts are, as in getBrowser.
-      addEventListener('load', () => document.fonts.ready.then(report))
-    `}</script>
+      addEventListener('load', () =>
+        document.fonts.ready.then(() =>
+          (${reportOverflow})(
+            ${maxPages},
+            ${PT_PER_PX},
+            ${JSON.stringify(OVERFLOW_BADGE)},
+            ${JSON.stringify(maxPages === 1 ? '1 page' : `${maxPages} pages`)}
+          )
+        )
+      )
+    `,
+      }}
+    />
   </>
 )
 
