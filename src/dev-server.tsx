@@ -59,6 +59,11 @@ const overflowBadge = (maxPages: number) => (
      * `.page` takes the sheet as its \`min-height\`, so a sheet is taller than
      * that only when its content overflows — which is the whole measurement.
      *
+     * Every height here is a fractional \`getBoundingClientRect\`, never
+     * \`offsetHeight\` or the \`min-height\` \`getComputedStyle\` reports: those
+     * round to whole pixels and to two decimals, and a sixty-fourth of a pixel
+     * past the sheet already prints a second page.
+     *
      * Written without `<` or `&`: this is JSX text, so the renderer escapes
      * those into entities the browser then refuses to parse as script.
      */}
@@ -67,8 +72,14 @@ const overflowBadge = (maxPages: number) => (
         const pages = document.querySelectorAll('.page')
         if (pages.length === 0) return
 
-        const sheet = Number.parseFloat(getComputedStyle(pages[0]).minHeight)
-        const over = [...pages].reduce((total, page) => total + page.offsetHeight, 0) - sheet * ${maxPages}
+        // The sheet, resolved by the browser rather than parsed, since
+        // \`--page-height\` can be in any CSS unit.
+        const probe = document.body.appendChild(document.createElement('div'))
+        probe.style.cssText = 'position:absolute;visibility:hidden;height:var(--page-height)'
+        const sheet = probe.getBoundingClientRect().height
+        probe.remove()
+
+        const over = [...pages].reduce((total, page) => total + page.getBoundingClientRect().height, 0) - sheet * ${maxPages}
         if (!(over > 0)) return
 
         const badge = document.body.appendChild(document.createElement('div'))
